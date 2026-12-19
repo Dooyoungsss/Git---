@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>틱택토</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #20243a;
+      background: #f3f5fb;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    main {
+      width: min(100%, 420px);
+      padding: 32px;
+      border-radius: 24px;
+      background: #fff;
+      box-shadow: 0 16px 48px rgb(34 44 87 / 12%);
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 2rem;
+    }
+
+    .subtitle {
+      margin: 0 0 24px;
+      color: #747991;
+    }
+
+    #status {
+      min-height: 28px;
+      margin: 0 0 18px;
+      font-weight: 700;
+      color: #4b50b8;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 0 auto 22px;
+    }
+
+    .cell {
+      aspect-ratio: 1;
+      border: 0;
+      border-radius: 16px;
+      background: #f0f1fa;
+      color: #4b50b8;
+      font: inherit;
+      font-size: clamp(2.5rem, 15vw, 4rem);
+      font-weight: 800;
+      cursor: pointer;
+      transition: background 150ms ease, transform 150ms ease;
+    }
+
+    .cell:hover:enabled {
+      background: #e4e6f8;
+      transform: translateY(-2px);
+    }
+
+    .cell:focus-visible,
+    #restart:focus-visible {
+      outline: 3px solid #8589ec;
+      outline-offset: 3px;
+    }
+
+    .cell:disabled {
+      cursor: default;
+    }
+
+    .cell[data-mark="O"] {
+      color: #e16e83;
+    }
+
+    #restart {
+      border: 0;
+      border-radius: 999px;
+      padding: 12px 24px;
+      background: #4b50b8;
+      color: white;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #restart:hover {
+      background: #383d9d;
+    }
+
+    @media (max-width: 420px) {
+      main {
+        padding: 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>틱택토</h1>
+    <p class="subtitle">두 사람이 번갈아 놓아 보세요!</p>
+    <p id="status" role="status" aria-live="polite">X 차례입니다</p>
+    <div class="board" role="group" aria-label="틱택토 게임판">
+      <button class="cell" type="button" aria-label="1행 1열"></button>
+      <button class="cell" type="button" aria-label="1행 2열"></button>
+      <button class="cell" type="button" aria-label="1행 3열"></button>
+      <button class="cell" type="button" aria-label="2행 1열"></button>
+      <button class="cell" type="button" aria-label="2행 2열"></button>
+      <button class="cell" type="button" aria-label="2행 3열"></button>
+      <button class="cell" type="button" aria-label="3행 1열"></button>
+      <button class="cell" type="button" aria-label="3행 2열"></button>
+      <button class="cell" type="button" aria-label="3행 3열"></button>
+    </div>
+    <button id="restart" type="button">다시 시작</button>
+  </main>
+
+  <script>
+    const cells = Array.from(document.querySelectorAll(".cell"));
+    const status = document.querySelector("#status");
+    const restart = document.querySelector("#restart");
+    const winningLines = [
+      [0, 1, 2], [3, 4, 5], [6, 7, 8],
+      [0, 3, 6], [1, 4, 7], [2, 5, 8],
+      [0, 4, 8], [2, 4, 6]
+    ];
+
+    let board = Array(9).fill("");
+    let currentPlayer = "X";
+    let gameOver = false;
+
+    function finishGame(message) {
+      gameOver = true;
+      status.textContent = message;
+      cells.forEach((cell) => {
+        cell.disabled = true;
+      });
+    }
+
+    function playTurn(event) {
+      const index = cells.indexOf(event.currentTarget);
+      if (gameOver || board[index]) return;
+
+      board[index] = currentPlayer;
+      const cell = cells[index];
+      cell.textContent = currentPlayer;
+      cell.dataset.mark = currentPlayer;
+      cell.setAttribute("aria-label", `${cell.getAttribute("aria-label")} ${currentPlayer}`);
+
+      const hasWon = winningLines.some((line) =>
+        line.every((position) => board[position] === currentPlayer)
+      );
+
+      if (hasWon) {
+        finishGame(`${currentPlayer} 승리!`);
+      } else if (board.every(Boolean)) {
+        finishGame("무승부입니다!");
+      } else {
+        currentPlayer = currentPlayer === "X" ? "O" : "X";
+        status.textContent = `${currentPlayer} 차례입니다`;
+      }
+    }
+
+    function resetGame() {
+      board = Array(9).fill("");
+      currentPlayer = "X";
+      gameOver = false;
+      status.textContent = "X 차례입니다";
+      cells.forEach((cell, index) => {
+        cell.textContent = "";
+        cell.disabled = false;
+        cell.removeAttribute("data-mark");
+        cell.setAttribute("aria-label", `${Math.floor(index / 3) + 1}행 ${index % 3 + 1}열`);
+      });
+    }
+
+    cells.forEach((cell) => cell.addEventListener("click", playTurn));
+    restart.addEventListener("click", resetGame);
+  </script>
+</body>
+</html>
